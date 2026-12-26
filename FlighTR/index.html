@@ -80,7 +80,7 @@
     position: fixed;
     inset: 0;
     background: radial-gradient(circle at 50% 42%, #1b2028 0%, #0d0f13 68%, #07080b 100%);
-    z-index: 2147483647;
+    z-index: 2147483640;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -292,6 +292,211 @@
 </head>
   <body>
     <div id="app"></div>
-  <style>.loading-screen{background:radial-gradient(circle at 50% 44%,#23171c 0%,#090b10 58%,#07080a 100%) !important;color:#f9fafb !important;overflow:hidden !important;}.loading-screen::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(circle at 50% 45%,black 25%,transparent 78%);mask-image:radial-gradient(circle at 50% 45%,black 25%,transparent 78%);pointer-events:none;}.loading-screen::after{content:"";position:absolute;inset:24px;border:1px solid rgba(239,68,68,0.22);pointer-events:none;}.loading-center{position:relative;z-index:2;width:min(620px,calc(100vw - 48px)) !important;background:transparent !important;box-shadow:none !important;border:none !important;}.ftr-logo-wrap,.ftr-logo-glow,.loading-logo-wrap,.loading-box,div:has(> .loading-logo),div:has(> img[src*="FlighTR-logo"]){background:transparent !important;background-color:transparent !important;box-shadow:none !important;border:none !important;}.ftr-logo-glow{display:none !important;}.loading-logo,.ftr-logo-wrap img,img[src*="FlighTR-logo"]{width:560px !important;max-width:85vw !important;height:auto !important;object-fit:contain !important;background:transparent !important;box-shadow:none !important;border:none !important;mix-blend-mode:normal !important;opacity:1 !important;filter:drop-shadow(0 6px 24px rgba(0,0,0,0.85)) !important;}.loading-track{margin-top:32px !important;height:6px !important;background:rgba(255,255,255,0.08) !important;border:1px solid rgba(239,68,68,0.38) !important;border-radius:999px !important;overflow:hidden !important;}.loading-fill{background:linear-gradient(90deg,#b91c1c,#ef4444,#fca5a1) !important;box-shadow:0 0 18px rgba(239,68,68,0.95) !important;}.loading-status{margin-top:18px !important;color:#fecaca !important;font-family:Russo One,system-ui,sans-serif !important;font-size:13px !important;letter-spacing:0.12em !important;text-transform:uppercase !important;}.loading-version{color:#94a3b8 !important;font-family:Russo One,system-ui,sans-serif !important;font-size:11px !important;letter-spacing:0.18em !important;bottom:28px !important;}</style><script>(async()=>{try{const r=await fetch("https://api.github.com/repos/Brofashionel/flightr-releases/releases/latest");const d=await r.json();const v=(d.tag_name||"").replace(/^v/i,"");const dt=(d.published_at||"").slice(0,10);if(!v)return;const fix=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.nodeValue.includes("1.0.0"))n.nodeValue=n.nodeValue.replace(/1\.0\.0/g,v);if(dt&&n.nodeValue.includes("2026-12-17"))n.nodeValue=n.nodeValue.replace(/2026-12-17/g,dt);}};fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});}catch(e){}})();</script><script src="./assets/kraken-fx.js"></script></body>
+  <style>.loading-screen{background:radial-gradient(circle at 50% 44%,#23171c 0%,#090b10 58%,#07080a 100%) !important;color:#f9fafb !important;overflow:hidden !important;}.loading-screen::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(circle at 50% 45%,black 25%,transparent 78%);mask-image:radial-gradient(circle at 50% 45%,black 25%,transparent 78%);pointer-events:none;}.loading-screen::after{content:"";position:absolute;inset:24px;border:1px solid rgba(239,68,68,0.22);pointer-events:none;}.loading-center{position:relative;z-index:2;width:min(620px,calc(100vw - 48px)) !important;background:transparent !important;box-shadow:none !important;border:none !important;}.ftr-logo-wrap,.ftr-logo-glow,.loading-logo-wrap,.loading-box,div:has(> .loading-logo),div:has(> img[src*="FlighTR-logo"]){background:transparent !important;background-color:transparent !important;box-shadow:none !important;border:none !important;}.ftr-logo-glow{display:none !important;}.loading-logo,.ftr-logo-wrap img,img[src*="FlighTR-logo"]{width:560px !important;max-width:85vw !important;height:auto !important;object-fit:contain !important;background:transparent !important;box-shadow:none !important;border:none !important;mix-blend-mode:normal !important;opacity:1 !important;filter:drop-shadow(0 6px 24px rgba(0,0,0,0.85)) !important;}.loading-track{margin-top:32px !important;height:6px !important;background:rgba(255,255,255,0.08) !important;border:1px solid rgba(239,68,68,0.38) !important;border-radius:999px !important;overflow:hidden !important;}.loading-fill{background:linear-gradient(90deg,#b91c1c,#ef4444,#fca5a1) !important;box-shadow:0 0 18px rgba(239,68,68,0.95) !important;}.loading-status{margin-top:18px !important;color:#fecaca !important;font-family:Russo One,system-ui,sans-serif !important;font-size:13px !important;letter-spacing:0.12em !important;text-transform:uppercase !important;}.loading-version{color:#94a3b8 !important;font-family:Russo One,system-ui,sans-serif !important;font-size:11px !important;letter-spacing:0.18em !important;bottom:28px !important;}</style><script>(async()=>{try{const r=await fetch("https://api.github.com/repos/Brofashionel/flightr-releases/releases/latest");const d=await r.json();const v=(d.tag_name||"").replace(/^v/i,"");const dt=(d.published_at||"").slice(0,10);if(!v)return;const fix=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.nodeValue.includes("1.0.0"))n.nodeValue=n.nodeValue.replace(/1\.0\.0/g,v);if(dt&&n.nodeValue.includes("2026-12-17"))n.nodeValue=n.nodeValue.replace(/2026-12-17/g,dt);}};fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});}catch(e){}})();</script><script src="./assets/kraken-fx.js"></script>
+
+<!-- FlighTR Supabase Auth / License / Demo Gate -->
+<style>
+  #ftr-gate {
+    position: fixed; inset: 0; z-index: 2147483647;
+    background: radial-gradient(circle at top, #1f0a0c 0%, #0b0d10 70%);
+    color: #fff; font-family: system-ui, -apple-system, sans-serif;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  #ftr-gate.hidden { display: none; }
+  .ftr-card {
+    width: 100%; max-width: 400px; background: rgba(18, 20, 26, 0.96);
+    border: 1px solid rgba(255, 45, 55, 0.28); border-radius: 16px;
+    padding: 28px 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+  }
+  .ftr-title { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; margin: 0 0 6px; text-align: center; }
+  .ftr-title span { color: #ff2d37; }
+  .ftr-sub { font-size: 13px; color: #9ca3af; text-align: center; margin: 0 0 20px; }
+  .ftr-tabs { display: flex; gap: 6px; margin-bottom: 16px; background: #0d0f13; padding: 4px; border-radius: 10px; }
+  .ftr-tab {
+    flex: 1; padding: 8px; border: 0; border-radius: 8px; cursor: pointer;
+    background: transparent; color: #9ca3af; font-weight: 600; font-size: 13px;
+  }
+  .ftr-tab.active { background: #ff2d37; color: #fff; }
+  .ftr-input {
+    width: 100%; box-sizing: border-box; padding: 11px 12px; margin-bottom: 10px;
+    background: #0d0f13; border: 1px solid #2a2f3a; border-radius: 10px;
+    color: #fff; font-size: 14px; outline: none;
+  }
+  .ftr-input:focus { border-color: #ff2d37; }
+  .ftr-btn {
+    width: 100%; padding: 12px; border: 0; border-radius: 10px; cursor: pointer;
+    font-weight: 700; font-size: 14px; transition: 0.15s;
+  }
+  .ftr-btn-primary { background: #ff2d37; color: #fff; margin-top: 4px; }
+  .ftr-btn-primary:hover { background: #e0202a; }
+  .ftr-btn-demo { background: transparent; color: #d1d5db; border: 1px solid #2a2f3a; margin-top: 10px; }
+  .ftr-btn-demo:hover { border-color: #6b7280; color: #fff; }
+  .ftr-msg { font-size: 12.5px; margin-top: 10px; text-align: center; min-height: 16px; }
+  .ftr-msg.err { color: #ff6b72; }
+  .ftr-msg.ok { color: #4ade80; }
+  .ftr-hidden { display: none; }
+  #ftr-demo-badge {
+    position: fixed; top: 10px; right: 12px; z-index: 99998;
+    background: rgba(255,45,55,0.18); border: 1px solid rgba(255,45,55,0.5);
+    color: #ffb3b7; font-size: 11px; font-weight: 700; padding: 4px 10px;
+    border-radius: 999px; font-family: system-ui, sans-serif; display: none;
+    cursor: pointer;
+  }
+</style>
+
+<div id="ftr-gate">
+  <div class="ftr-card">
+    <h1 class="ftr-title">Fligh<span>TR</span> Web</h1>
+    <p class="ftr-sub">Lisanslı hesabınızla giriş yapın veya demo modunda deneyin</p>
+
+    <div class="ftr-tabs">
+      <button type="button" class="ftr-tab active" data-tab="login">Hesap Girişi</button>
+      <button type="button" class="ftr-tab" data-tab="key">Lisans Anahtarı</button>
+    </div>
+
+    <div id="ftr-pane-login">
+      <input id="ftr-email" class="ftr-input" type="email" placeholder="E-posta" autocomplete="email" />
+      <input id="ftr-pass" class="ftr-input" type="password" placeholder="Şifre" autocomplete="current-password" />
+      <button id="ftr-btn-login" class="ftr-btn ftr-btn-primary">Giriş Yap</button>
+    </div>
+
+    <div id="ftr-pane-key" class="ftr-hidden">
+      <input id="ftr-key" class="ftr-input" type="text" placeholder="FLIGHTR-XXXX-XXXX-XXXX" />
+      <button id="ftr-btn-key" class="ftr-btn ftr-btn-primary">Anahtarı Aktive Et</button>
+    </div>
+
+    <button id="ftr-btn-demo" class="ftr-btn ftr-btn-demo">Demo Olarak Oyna</button>
+    <div id="ftr-msg" class="ftr-msg"></div>
+  </div>
+</div>
+
+<div id="ftr-demo-badge" title="Giriş ekranını aç">DEMO MODU • Lisans Gir</div>
+
+<script>
+(() => {
+  const SUPABASE_URL = 'https://ghdravymuhmpsrlidnkm.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Oxq0Ap501KwIZ7oQGbZupA_brm9rFW3';
+
+  const gate = document.getElementById('ftr-gate');
+  const msgEl = document.getElementById('ftr-msg');
+  const badge = document.getElementById('ftr-demo-badge');
+
+  function getWebHwid() {
+    let id = localStorage.getItem('ftr_web_hwid');
+    if (!id) {
+      id = 'WEB-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+      localStorage.setItem('ftr_web_hwid', id);
+    }
+    return id;
+  }
+
+  function setMsg(text, ok = false) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'ftr-msg ' + (text ? (ok ? 'ok' : 'err') : '');
+  }
+
+  async function sbPost(path, body, bearer) {
+    const headers = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' };
+    if (bearer) headers['Authorization'] = 'Bearer ' + bearer;
+    const res = await fetch(SUPABASE_URL + path, {
+      method: 'POST', headers, body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, data };
+  }
+
+  function startSim(isDemo) {
+    window.FTR_IS_DEMO = !!isDemo;
+    gate.classList.add('hidden');
+    badge.style.display = isDemo ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('.ftr-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.ftr-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isLogin = btn.dataset.tab === 'login';
+      document.getElementById('ftr-pane-login').classList.toggle('ftr-hidden', !isLogin);
+      document.getElementById('ftr-pane-key').classList.toggle('ftr-hidden', isLogin);
+      setMsg('');
+    });
+  });
+
+  badge.addEventListener('click', () => gate.classList.remove('hidden'));
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('ftr_session') || 'null');
+    if (saved && saved.access_token && saved.licensed) {
+      startSim(false);
+    }
+  } catch {}
+
+  document.getElementById('ftr-btn-login').addEventListener('click', async () => {
+    const email = document.getElementById('ftr-email').value.trim();
+    const password = document.getElementById('ftr-pass').value;
+    if (!email || !password) return setMsg('E-posta ve şifre girin.');
+    setMsg('Giriş yapılıyor...', true);
+
+    const { ok, data } = await sbPost('/auth/v1/token?grant_type=password', { email, password });
+    if (!ok || !data.access_token) {
+      return setMsg(data.error_description || data.msg || 'E-posta veya şifre hatalı.');
+    }
+
+    const hwid = getWebHwid();
+    const userId = data.user?.id;
+    const session = {
+      email,
+      user_id: userId,
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      hwid,
+      licensed: false
+    };
+    localStorage.setItem('ftr_session', JSON.stringify(session));
+
+    setMsg('Lisans kontrol ediliyor...', true);
+    const lic = await sbPost('/rest/v1/rpc/verify_and_bind_hwid', {
+      p_user_id: userId,
+      p_hwid: hwid
+    }, data.access_token);
+
+    if (!lic.ok || (lic.data && lic.data.success === false)) {
+      const errMsg = (lic.data && (lic.data.message || lic.data.msg)) || 'Hesabınızda aktif lisans bulunamadı. Lisans Anahtarı sekmesinden aktivasyon yapabilirsiniz.';
+      return setMsg(errMsg, false);
+    }
+
+    session.licensed = true;
+    localStorage.setItem('ftr_session', JSON.stringify(session));
+    setMsg('Lisans doğrulandı! Başlatılıyor...', true);
+    setTimeout(() => startSim(false), 400);
+  });
+
+  document.getElementById('ftr-btn-key').addEventListener('click', async () => {
+    const key = document.getElementById('ftr-key').value.trim();
+    if (!key) return setMsg('Lütfen lisans anahtarınızı girin.');
+    const session = JSON.parse(localStorage.getItem('ftr_session') || 'null');
+    if (!session || !session.access_token) {
+      return setMsg('Önce Hesap Girişi sekmesinden giriş yapın.');
+    }
+    setMsg('Anahtar doğrulanıyor...', true);
+
+    const { ok, data } = await sbPost('/rest/v1/rpc/redeem_license_key', {
+      p_key: key,
+      p_hwid: getWebHwid()
+    }, session.access_token);
+
+    if (!ok || !(data && data.success)) {
+      return setMsg((data && (data.message || data.msg)) || 'Lisans anahtarı aktive edilemedi.');
+    }
+    session.licensed = true;
+    localStorage.setItem('ftr_session', JSON.stringify(session));
+    setMsg(data.message || 'Lisans aktive edildi!', true);
+    setTimeout(() => startSim(false), 500);
+  });
+
+  document.getElementById('ftr-btn-demo').addEventListener('click', () => startSim(true));
+})();
+</script>
+</body>
 </html>
 <script id="wheel-hscroll">document.addEventListener("wheel",function(e){if(e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;var el=e.target;while(el&&el!==document.body){var st=getComputedStyle(el);if((st.overflowX==="auto"||st.overflowX==="scroll"||st.overflowX==="overlay")&&el.scrollWidth>el.clientWidth+1){el.scrollLeft+=e.deltaY;e.preventDefault();return;}el=el.parentElement;}},{passive:false});</script>
