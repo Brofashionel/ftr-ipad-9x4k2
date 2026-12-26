@@ -460,7 +460,7 @@
       p_hwid: hwid
     }, data.access_token);
 
-    if (!lic.ok || (lic.data && lic.data.success === false)) {
+    if (!lic.ok || (lic.data && (lic.data.ok === false || lic.data.success === false))) {
       const errMsg = (lic.data && (lic.data.message || lic.data.msg)) || 'Hesabınızda aktif lisans bulunamadı. Lisans Anahtarı sekmesinden aktivasyon yapabilirsiniz.';
       return setMsg(errMsg, false);
     }
