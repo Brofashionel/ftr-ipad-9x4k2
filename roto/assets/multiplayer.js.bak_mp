@@ -1,0 +1,410 @@
+(function () {
+  if (window.__FTR_MP_INIT) return;
+  window.__FTR_MP_INIT = true;
+
+  const state = {
+    peer: null,
+    isHost: false,
+    roomCode: "",
+    pilotName: localStorage.getItem("ftr_pilot_name") || "Pilot-" + Math.floor(100 + Math.random() * 900),
+    connections: new Map(), // peerId -> DataConnection
+    remotePilots: new Map(), // peerId -> { name, modelId, loadedModelId, targetPos, targetQuat, mesh, loading, lastSeen }
+    scene: null,
+    localHeli: null,
+    currentModelId: localStorage.getItem("ftr_last_model") || "raw700",
+    lastSend: 0
+  };
+
+  function detectModelFromUrl(url) {
+    if (typeof url !== "string") return;
+    const match = url.match(/aircraft\/([^/]+)\//i);
+    if (match && match[1]) {
+      state.currentModelId = match[1];
+      localStorage.setItem("ftr_last_model", match[1]);
+      refreshPilotListUI();
+    }
+  }
+
+  // 1. Fetch, XHR ve Simülatörün kendi GLTFLoader.load çağrılarını yakala
+  const origFetch = window.fetch;
+  window.fetch = function (...args) {
+    const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+    detectModelFromUrl(url);
+    return origFetch.apply(this, args);
+  };
+
+  const origXHROpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    detectModelFromUrl(url);
+    return origXHROpen.call(this, method, url, ...rest);
+  };
+
+  // GLTFLoader.prototype.load üzerine kanca at (IndexedDB/SW önbelleğinden yüklense bile %100 yakalar)
+  const gltfHookInterval = setInterval(() => {
+    if (window.__FTR_GLTF && !window.__FTR_GLTF_LOAD_HOOKED) {
+      const proto = Object.getPrototypeOf(window.__FTR_GLTF);
+      if (proto && typeof proto.load === "function") {
+        window.__FTR_GLTF_LOAD_HOOKED = true;
+        const origLoad = proto.load;
+        proto.load = function (url, onLoad, onProgress, onError) {
+          if (!this.__isRemoteLoader) {
+            detectModelFromUrl(url);
+          }
+          return origLoad.call(this, url, onLoad, onProgress, onError);
+        };
+        clearInterval(gltfHookInterval);
+      }
+    }
+  }, 200);
+
+  // 2. Render döngüsüne bağlan
+  setInterval(() => {
+    const canvas = document.querySelector("canvas");
+    if (!canvas) return;
+
+    if (!window.__FTR_RAF_HOOKED) {
+      window.__FTR_RAF_HOOKED = true;
+      const origRAF = window.requestAnimationFrame;
+      window.requestAnimationFrame = function (cb) {
+        return origRAF.call(window, function (time) {
+          cb(time);
+          updateRemotePilots();
+          sendLocalTelemetry(time);
+        });
+      };
+    }
+  }, 500);
+
+  // Three.js sahne ve yerel helikopter kök nesnesini bul
+  function findSceneAndHeli() {
+    if (state.scene && state.localHeli && state.localHeli.parent) return true;
+    for (const key of Object.keys(window)) {
+      try {
+        const val = window[key];
+        if (val && val.isScene && Array.isArray(val.children)) {
+          state.scene = val;
+        }
+      } catch (e) {}
+    }
+    if (state.scene) {
+      let best = null;
+      let maxChildren = 0;
+      state.scene.traverse((obj) => {
+        if (obj !== state.scene && !obj.userData?.isRemoteFTR && obj.children && obj.children.length > maxChildren) {
+          if (obj.position && (obj.position.y > 0.05 || obj.children.length >= 3)) {
+            maxChildren = obj.children.length;
+            best = obj;
+          }
+        }
+      });
+      if (best) state.localHeli = best;
+    }
+    return !!(state.scene && state.localHeli);
+  }
+
+  // Simülatörün kendi GLTFLoader motoruyla %100 orijinal dokulu 3D modeli yükle
+  function loadGLBModel(modelId) {
+    return new Promise((resolve) => {
+      if (!state.scene) return resolve(null);
+
+      if (window.__FTR_GLTF && typeof window.__FTR_GLTF.load === "function") {
+        window.__FTR_GLTF.__isRemoteLoader = true;
+        window.__FTR_GLTF.load(
+          `/roto/aircraft/${modelId}/model.glb`,
+          (gltf) => {
+            window.__FTR_GLTF.__isRemoteLoader = false;
+            const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+            if (root) {
+              root.userData.isRemoteFTR = true;
+              if (state.localHeli && state.localHeli.scale) {
+                root.scale.copy(state.localHeli.scale);
+              }
+              resolve(root);
+            } else {
+              resolve(null);
+            }
+          },
+          undefined,
+          () => {
+            window.__FTR_GLTF.__isRemoteLoader = false;
+            if (state.localHeli) {
+              const fb = state.localHeli.clone(true);
+              fb.userData.isRemoteFTR = true;
+              resolve(fb);
+            } else {
+              resolve(null);
+            }
+          }
+        );
+        return;
+      }
+
+      if (state.localHeli) {
+        try {
+          const cloned = state.localHeli.clone(true);
+          cloned.userData.isRemoteFTR = true;
+          return resolve(cloned);
+        } catch (e) {}
+      }
+      resolve(null);
+    });
+  }
+
+  function sendLocalTelemetry(now) {
+    if (state.connections.size === 0) return;
+    if (now - state.lastSend < 33) return; // ~30 Hz
+    state.lastSend = now;
+
+    if (!findSceneAndHeli()) return;
+    const p = state.localHeli.position;
+    const q = state.localHeli.quaternion;
+
+    const packet = {
+      t: "pos",
+      id: state.peer?.id,
+      n: state.pilotName,
+      m: state.currentModelId,
+      p: [Number(p.x.toFixed(3)), Number(p.y.toFixed(3)), Number(p.z.toFixed(3))],
+      q: [Number(q.x.toFixed(4)), Number(q.y.toFixed(4)), Number(q.z.toFixed(4)), Number(q.w.toFixed(4))]
+    };
+
+    state.connections.forEach((conn) => {
+      if (conn.open) {
+        conn.send(packet);
+        if (state.isHost) {
+          state.remotePilots.forEach((rp, rId) => {
+            if (rId !== conn.peer && rp.lastPacket) {
+              conn.send(rp.lastPacket);
+            }
+          });
+        }
+      }
+    });
+  }
+
+  function updateRemotePilots() {
+    if (state.remotePilots.size === 0) return;
+    findSceneAndHeli();
+
+    state.remotePilots.forEach((rp) => {
+      if (!rp.loading && state.scene && (!rp.mesh || rp.loadedModelId !== rp.modelId)) {
+        rp.loading = true;
+        const targetModel = rp.modelId || "raw700";
+        loadGLBModel(targetModel).then((newMesh) => {
+          if (newMesh && state.scene) {
+            if (rp.mesh) state.scene.remove(rp.mesh);
+            rp.mesh = newMesh;
+            rp.loadedModelId = targetModel;
+            state.scene.add(rp.mesh);
+          }
+          rp.loading = false;
+        });
+      }
+
+      if (rp.mesh && rp.targetPos && rp.targetQuat) {
+        rp.mesh.position.x += (rp.targetPos[0] - rp.mesh.position.x) * 0.25;
+        rp.mesh.position.y += (rp.targetPos[1] - rp.mesh.position.y) * 0.25;
+        rp.mesh.position.z += (rp.targetPos[2] - rp.mesh.position.z) * 0.25;
+
+        rp.mesh.quaternion.x += (rp.targetQuat[0] - rp.mesh.quaternion.x) * 0.25;
+        rp.mesh.quaternion.y += (rp.targetQuat[1] - rp.mesh.quaternion.y) * 0.25;
+        rp.mesh.quaternion.z += (rp.targetQuat[2] - rp.mesh.quaternion.z) * 0.25;
+        rp.mesh.quaternion.w += (rp.targetQuat[3] - rp.mesh.quaternion.w) * 0.25;
+        rp.mesh.quaternion.normalize();
+
+        rp.mesh.traverse((child) => {
+          const name = (child.name || "").toLowerCase();
+          if (name.includes("rotor") || name.includes("blade") || name.includes("disc") || name.includes("hub") || name.includes("swash")) {
+            if (name.includes("tail")) child.rotation.x += 0.95;
+            else child.rotation.y += 0.7;
+          }
+        });
+      }
+    });
+  }
+
+  function handleIncomingData(fromPeerId, data) {
+    if (!data || data.t !== "pos") return;
+    const senderId = data.id || fromPeerId;
+    if (senderId === state.peer?.id) return;
+
+    let rp = state.remotePilots.get(senderId);
+    if (!rp) {
+      rp = { name: data.n || "Pilot", modelId: data.m || "raw700", loadedModelId: null, mesh: null, loading: false };
+      state.remotePilots.set(senderId, rp);
+      refreshPilotListUI();
+    }
+    if (data.m && rp.modelId !== data.m) {
+      rp.modelId = data.m;
+      refreshPilotListUI();
+    }
+    rp.name = data.n || rp.name;
+    rp.targetPos = data.p;
+    rp.targetQuat = data.q;
+    rp.lastPacket = data;
+    rp.lastSeen = Date.now();
+  }
+
+  function removeRemotePilot(peerId) {
+    const rp = state.remotePilots.get(peerId);
+    if (rp && rp.mesh && state.scene) {
+      state.scene.remove(rp.mesh);
+    }
+    state.remotePilots.delete(peerId);
+    state.connections.delete(peerId);
+    refreshPilotListUI();
+  }
+
+  function setupConnection(conn) {
+    conn.on("open", () => {
+      state.connections.set(conn.peer, conn);
+      setStatus("Bağlandı (" + (state.connections.size + 1) + " Pilot)", "#3fb950");
+      refreshPilotListUI();
+    });
+    conn.on("data", (data) => handleIncomingData(conn.peer, data));
+    conn.on("close", () => removeRemotePilot(conn.peer));
+    conn.on("error", () => removeRemotePilot(conn.peer));
+  }
+
+  function createRoom() {
+    if (typeof Peer === "undefined") {
+      setStatus("PeerJS yüklenemedi!", "#f85149");
+      return;
+    }
+    disconnectRoom();
+    const code = "FTR-" + Math.floor(1000 + Math.random() * 9000);
+    setStatus("Oda kuruluyor...", "#8b949e");
+
+    state.peer = new Peer(code, { debug: 0 });
+    state.peer.on("open", (id) => {
+      state.isHost = true;
+      state.roomCode = id;
+      document.getElementById("ftr-room-display").value = id;
+      document.getElementById("ftr-room-box").style.display = "flex";
+      setStatus("Oda Açık · Pilot Bekleniyor", "#3fb950");
+      refreshPilotListUI();
+    });
+    state.peer.on("connection", (conn) => setupConnection(conn));
+    state.peer.on("error", (err) => setStatus("Hata: " + err.type, "#f85149"));
+  }
+
+  function joinRoom() {
+    const rawCode = document.getElementById("ftr-join-input").value.trim().toUpperCase();
+    if (!rawCode) return;
+    const code = rawCode.startsWith("FTR-") ? rawCode : "FTR-" + rawCode;
+
+    disconnectRoom();
+    setStatus("Odaya bağlanılıyor...", "#8b949e");
+
+    state.peer = new Peer({ debug: 0 });
+    state.peer.on("open", () => {
+      state.isHost = false;
+      state.roomCode = code;
+      const conn = state.peer.connect(code, { reliable: false });
+      setupConnection(conn);
+    });
+    state.peer.on("error", (err) => setStatus("Bağlantı hatası: " + err.type, "#f85149"));
+  }
+
+  function disconnectRoom() {
+    state.connections.forEach((c) => c.close());
+    state.connections.clear();
+    state.remotePilots.forEach((rp, id) => removeRemotePilot(id));
+    if (state.peer) {
+      state.peer.destroy();
+      state.peer = null;
+    }
+    state.isHost = false;
+    state.roomCode = "";
+    const box = document.getElementById("ftr-room-box");
+    if (box) box.style.display = "none";
+    setStatus("Çevrimdışı", "#8b949e");
+    refreshPilotListUI();
+  }
+
+  function setStatus(text, color) {
+    const el = document.getElementById("ftr-mp-status");
+    if (el) {
+      el.textContent = text;
+      el.style.color = color || "#9ca3af";
+    }
+  }
+
+  function refreshPilotListUI() {
+    const list = document.getElementById("ftr-pilot-list");
+    if (!list) return;
+    let html = `<div style="color:#3fb950;">● ${state.pilotName} (Sen) <span style="color:#6e7681;">[${state.currentModelId}]</span></div>`;
+    state.remotePilots.forEach((rp) => {
+      html += `<div style="color:#58a6ff;">● ${rp.name} <span style="color:#6e7681;">[${rp.modelId}]</span></div>`;
+    });
+    list.innerHTML = html;
+  }
+
+  // 3. "Record / Recordings" Kutusunu Kaldırıp Sol Üst Köşeye "FlighTR Online" HUD Panelini Oturt
+  function injectOnlineHUD() {
+    if (document.getElementById("ftr-online-hud")) return;
+
+    setInterval(() => {
+      document.querySelectorAll("div, button").forEach((el) => {
+        if (el.id === "ftr-online-hud" || el.closest("#ftr-online-hud")) return;
+        const txt = (el.innerText || "").trim();
+        if ((txt === "Record" || txt.startsWith("Recordings")) && el.parentElement) {
+          const kapsayici = el.parentElement;
+          if (kapsayici.offsetWidth < 360 && kapsayici.offsetHeight < 70) {
+            kapsayici.style.display = "none";
+          }
+        }
+      });
+    }, 300);
+
+    const style = document.createElement("style");
+    style.textContent = `
+      #ftr-online-hud{position:fixed;top:14px;left:14px;z-index:20;zoom:var(--hud-scale,1);font-family:inherit;color:#fff;transition:opacity .15s ease,transform .15s cubic-bezier(.22,1,.36,1)}#ftr-online-hud.panel-open{opacity:1!important;transform:none!important;pointer-events:auto!important}#ftr-online-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;color:#fff;background:#00000073;border:1px solid rgb(255 255 255 / .22);border-radius:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:400 13px/1 inherit;letter-spacing:normal;cursor:pointer}#ftr-online-toggle:hover{background:#0000009e;border-color:#ffffff73}#ftr-online-panel{display:none;margin-top:8px;width:260px;padding:12px;background:rgba(12,14,18,0.88);border:1px solid rgba(255,255,255,0.22);border-radius:0;backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,0.55)}.ftr-inp{width:100%;box-sizing:border-box;padding:6px 8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:0;color:#fff;font-size:12px;outline:none}.ftr-btn{padding:6px 10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);border-radius:0;color:#fff;font-size:12px;cursor:pointer}.ftr-btn:hover{background:rgba(255,255,255,0.22)}`;document.head.appendChild(style);const isTr=(localStorage.getItem("roto.language.v1")==="tr"||document.documentElement.lang==="tr");const onlineLabel=isTr?"Online Uçuş":"Online Flight";const hud=document.createElement("div");hud.id="ftr-online-hud";hud.innerHTML=`<button id="ftr-online-toggle" type="button"><span style="color:#e52421;font-size:9px;line-height:1;">●</span><span>${onlineLabel}</span></button>
+      <div id="ftr-online-panel">
+        <div style="font-size:11px; color:#9ca3af; margin-bottom:4px;">Pilot Adın:</div>
+        <input id="ftr-name-input" class="ftr-inp" value="${state.pilotName}" maxlength="16" />
+
+        <button id="ftr-create-btn" class="ftr-btn ftr-btn-red">+ Yeni Oda Kur (Host)</button>
+
+        <div id="ftr-room-box" style="display:none; gap:6px; margin-bottom:8px;">
+          <input id="ftr-room-display" class="ftr-inp" readonly style="margin:0; text-align:center; font-family:monospace; color:#58a6ff; font-weight:bold;" />
+          <button id="ftr-copy-room" class="ftr-btn ftr-btn-dark">Kopyala</button>
+        </div>
+
+        <div style="font-size:11px; color:#9ca3af; margin-bottom:4px;">Oda Koduyla Katıl:</div>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input id="ftr-join-input" class="ftr-inp" placeholder="FTR-1234" style="margin:0; text-transform:uppercase; font-family:monospace;" />
+          <button id="ftr-join-btn" class="ftr-btn ftr-btn-dark">Katıl</button>
+        </div>
+
+        <div id="ftr-mp-status" style="font-size:11px; color:#8b949e; margin-bottom:8px;">Çevrimdışı</div>
+        <div id="ftr-pilot-list" style="font-size:11px; border-top:1px solid #2d333b; padding-top:6px; line-height:1.6;"></div>
+      </div>
+    `;
+    (document.querySelector(".flight-view") || document.body).appendChild(hud);
+
+    const panel = document.getElementById("ftr-online-panel");
+    document.getElementById("ftr-online-toggle").onclick = () => {
+      panel.style.display = panel.style.display === "none" || !panel.style.display ? "block" : "none";
+      refreshPilotListUI();
+    };
+
+    document.getElementById("ftr-name-input").onchange = (e) => {
+      state.pilotName = e.target.value.trim() || state.pilotName;
+      localStorage.setItem("ftr_pilot_name", state.pilotName);
+      refreshPilotListUI();
+    };
+
+    document.getElementById("ftr-create-btn").onclick = createRoom;
+    document.getElementById("ftr-join-btn").onclick = joinRoom;
+    document.getElementById("ftr-copy-room").onclick = () => {
+      const val = document.getElementById("ftr-room-display").value;
+      navigator.clipboard.writeText(val);
+      document.getElementById("ftr-copy-room").textContent = "OK";
+      setTimeout(() => (document.getElementById("ftr-copy-room").textContent = "Kopyala"), 1200);
+    };
+  }
+
+  if (document.body) injectOnlineHUD();
+  else window.addEventListener("DOMContentLoaded", injectOnlineHUD);
+})();

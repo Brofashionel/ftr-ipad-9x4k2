@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="white">
+    <!-- Roto original concept. -->
+
+    <g fill="none" stroke="white" stroke-width="2">
+      <path d="M4 21h24v6H4zM8 21v-4h16v4M16 17l6-10M7 7h5M7 11h5"/>
+    </g>
+    <path d="m18 8 3-5.2 5.2 3-3 5.2z"/>
+  </svg>
