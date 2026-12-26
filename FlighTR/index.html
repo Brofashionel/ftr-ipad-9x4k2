@@ -497,6 +497,26 @@
   document.getElementById('ftr-btn-demo').addEventListener('click', () => startSim(true));
 })();
 </script>
+
+<!-- FlighTR iPad Bluetooth/USB Gamepad Kontrolü -->
+<script>
+window.addEventListener("gamepadconnected", (e) => {
+  console.log("Kumanda bağlandı:", e.gamepad.id, "Eksen sayısı:", e.gamepad.axes.length);
+  alert("Kumanda algılandı: " + e.gamepad.id);
+});
+
+setInterval(() => {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const p of pads) {
+    if (p && p.connected) {
+      if (!window._ftrPadSeen) {
+        window._ftrPadSeen = true;
+        console.log("Aktif Gamepad:", p.id, p.axes);
+      }
+    }
+  }
+}, 500);
+</script>
 </body>
 </html>
 <script id="wheel-hscroll">document.addEventListener("wheel",function(e){if(e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;var el=e.target;while(el&&el!==document.body){var st=getComputedStyle(el);if((st.overflowX==="auto"||st.overflowX==="scroll"||st.overflowX==="overlay")&&el.scrollWidth>el.clientWidth+1){el.scrollLeft+=e.deltaY;e.preventDefault();return;}el=el.parentElement;}},{passive:false});</script>
