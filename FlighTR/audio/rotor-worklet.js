@@ -1,4 +1,4 @@
-// Roto. Aeroacoustic Rotor DSP Engine (AudioWorkletProcessor + Pure ES Module Export)
+// FlighTR Aeroacoustic Rotor DSP Engine (AudioWorkletProcessor + Pure ES Module Export)
 // Synthesizes physically-grounded 3D RC helicopter acoustics at sample rate:
 //   Output 0: body (torque-driven brushless motor, helical main gear, belt drive)
 //   Output 1: main (phase-locked woody loading thump, BVI/dynamic-stall blade slap,

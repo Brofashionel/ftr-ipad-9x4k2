@@ -1,7 +1,7 @@
 {
   "name": "FlighTR · RC Helicopter Simulator",
   "short_name": "FlighTR",
-  "description": "开源 3D 遥控直升机模拟器。",
+  "description": "FlighTR — Realistic 3D RC Helicopter Simulator.",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
