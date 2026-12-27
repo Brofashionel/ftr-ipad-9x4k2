@@ -405,10 +405,43 @@
     return { ok: res.ok, data };
   }
 
+  
+  let demoTimer=null, demoRemaining=300;
+  const demoStyle=document.createElement(`style`);
+  demoStyle.textContent=`.ftr-demo-locked{opacity:0.42!important;filter:grayscale(0.7);pointer-events:none!important;cursor:not-allowed!important;}`;
+  document.head.appendChild(demoStyle);
+  function applyDemoLocks(){
+    if(!window.FTR_IS_DEMO)return;
+    const ok=/raw\s*700|goblin-raw700/i;
+    document.querySelectorAll(`button,[role=button],[role=option],.card,[data-aircraft-id],[data-model-id]`).forEach(el=>{
+      if(el.closest(`#ftr-gate`)||el.id===`ftr-demo-badge`)return;
+      const txt=(el.textContent||``).trim();
+      const aid=el.getAttribute(`data-aircraft-id`)||el.getAttribute(`data-model-id`)||``;
+      const isM=aid||/(x7|r5|x3|stratos|specter|kraken|trex|t-rex|goblin|ilgoblin|m7|m4|m2|rs7|s2|nimbus|tron|airwolf|iflight)/i.test(txt);
+      if(isM&&!ok.test(txt+` `+aid)){el.classList.add(`ftr-demo-locked`);el.setAttribute(`title`,`Demo modunda sadece RAW 700 kullanılabilir`);}
+    });
+    Array.from(document.querySelectorAll(`[data-environment-id],[data-scene-id],[data-field-id]`)).forEach((el,k)=>{if(k>0){el.classList.add(`ftr-demo-locked`);el.setAttribute(`title`,`Demo modunda sadece tek saha kullanılabilir`);}});
+  }
+  function startDemoCountdown(){
+    if(demoTimer)clearInterval(demoTimer);demoRemaining=300;
+    const tick=()=>{
+      if(!window.FTR_IS_DEMO){clearInterval(demoTimer);demoTimer=null;return;}
+      const m=String(Math.floor(demoRemaining/60)).padStart(2,`0`),s=String(demoRemaining%60).padStart(2,`0`);
+      badge.textContent=`DEMO MODU • `+m+`:`+s+` • Lisans Gir`;
+      if(demoRemaining<=0){clearInterval(demoTimer);demoTimer=null;gate.classList.remove(`hidden`);setMsg(`Demo süresi doldu (5 dakika). Devam etmek için lisans girin.`);return;}
+      demoRemaining--;
+    };
+    tick();demoTimer=setInterval(tick,1000);
+    new MutationObserver(applyDemoLocks).observe(document.body,{childList:true,subtree:true});
+    applyDemoLocks();
+  }
+
   function startSim(isDemo) {
     window.FTR_IS_DEMO = !!isDemo;
     gate.classList.add('hidden');
     badge.style.display = isDemo ? 'block' : 'none';
+  
+    if (isDemo) startDemoCountdown(); else if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
   }
 
   document.querySelectorAll('.ftr-tab').forEach(btn => {
