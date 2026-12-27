@@ -527,7 +527,7 @@
     setTimeout(() => startSim(false), 500);
   });
 
-  document.getElementById('ftr-btn-demo').addEventListener('click', () => startSim(true));
+document.getElementById('ftr-btn-demo').addEventListener('click', () => { if (!location.search.includes('demo=1')) { location.href = location.pathname + '?demo=1'; } else { startSim(true); } }); if (location.search.includes('demo=1')) { startSim(true); }
 })();
 </script>
 
