@@ -436,7 +436,9 @@
     applyDemoLocks();
   }
 
+  if (sessionStorage.getItem("ftr_authed")==="1" && !location.search.includes("demo=1")) { sessionStorage.removeItem("ftr_authed"); gate.classList.add("hidden"); badge.style.display="none"; window.FTR_IS_DEMO=false; }
   function startSim(isDemo) {
+    if (!isDemo && location.search.includes("demo=1")) { sessionStorage.setItem("ftr_authed","1"); location.href = location.pathname; return; }
     window.FTR_IS_DEMO = !!isDemo;
     gate.classList.add('hidden');
     badge.style.display = isDemo ? 'block' : 'none';
